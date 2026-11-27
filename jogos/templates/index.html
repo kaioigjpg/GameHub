@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameHub</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #10121b;
+            color: #ffffff;
+        }
+
+        header {
+            background: #191d2b;
+            padding: 25px;
+            text-align: center;
+            border-bottom: 2px solid #7547ff;
+        }
+
+        header h1 {
+            margin: 0;
+            color: #a78bfa;
+            font-size: 32px;
+        }
+
+        header p {
+            color: #b8b8c7;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .painel {
+            background: #191d2b;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            color: #a78bfa;
+            margin-top: 0;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            border: 1px solid #363b50;
+            border-radius: 6px;
+            background: #10121b;
+            color: white;
+        }
+
+        .checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .checkbox input {
+            width: auto;
+            margin: 0;
+        }
+
+        button {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 6px;
+            background: #7547ff;
+            color: white;
+            cursor: pointer;
+            margin: 4px;
+        }
+
+        button:hover {
+            background: #6034e6;
+        }
+
+        .excluir {
+            background: #d94358;
+        }
+
+        .excluir:hover {
+            background: #b92e43;
+        }
+
+        .jogo {
+            background: #222739;
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .jogo h3 {
+            margin-top: 0;
+            color: #c4b5fd;
+        }
+
+        #mensagem {
+            margin-top: 12px;
+            color: #a78bfa;
+        }
+
+        .vazio {
+            color: #b8b8c7;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>GameHub</h1>
+        <p>Gerenciamento de jogos através de uma API Django</p>
+    </header>
+
+    <main>
+
+        <section class="painel">
+            <h2 id="titulo-formulario">Cadastrar jogo</h2>
+
+            <form id="formulario">
+                <input type="text" id="nome" placeholder="Nome do jogo">
+
+                <input type="text" id="plataforma" placeholder="Plataforma">
+
+                <input type="number" id="ano" placeholder="Ano de lançamento">
+
+                <label class="checkbox">
+                    <input type="checkbox" id="zerado">
+                    Jogo zerado
+                </label>
+
+                <button type="submit" id="botao-salvar">Cadastrar jogo</button>
+                <button type="button" id="botao-cancelar" style="display:none;">
+                    Cancelar edição
+                </button>
+            </form>
+
+            <p id="mensagem"></p>
+        </section>
+
+        <section class="painel">
+            <h2>Jogos cadastrados</h2>
+            <div id="lista-jogos"></div>
+        </section>
+
+    </main>
+
+    <script>
+        const formulario = document.getElementById('formulario');
+        const lista = document.getElementById('lista-jogos');
+        const mensagem = document.getElementById('mensagem');
+
+        let jogoEditando = null;
+
+        async function carregarJogos() {
+            const resposta = await fetch('/api/itens/');
+            const jogos = await resposta.json();
+
+            lista.innerHTML = '';
+
+            if (jogos.length === 0) {
+                lista.innerHTML = '<p class="vazio">Nenhum jogo cadastrado.</p>';
+                return;
+            }
+
+            jogos.forEach(jogo => {
+                const elemento = document.createElement('div');
+                elemento.className = 'jogo';
+
+                elemento.innerHTML = `
+                    <h3>${jogo.nome}</h3>
+                    <p>Plataforma: ${jogo.plataforma}</p>
+                    <p>Ano: ${jogo.ano}</p>
+                    <p>Zerado: ${jogo.zerado ? 'Sim' : 'Não'}</p>
+                    <button onclick="editarJogo(${jogo.id})">Editar</button>
+                    <button class="excluir" onclick="excluirJogo(${jogo.id})">Excluir</button>
+                `;
+
+                lista.appendChild(elemento);
+            });
+        }
+
+        formulario.addEventListener('submit', async function(evento) {
+            evento.preventDefault();
+
+            const dados = {
+                nome: document.getElementById('nome').value,
+                plataforma: document.getElementById('plataforma').value,
+                ano: document.getElementById('ano').value,
+                zerado: document.getElementById('zerado').checked
+            };
+
+            const url = jogoEditando
+                ? `/api/itens/${jogoEditando}/`
+                : '/api/itens/';
+
+            const metodo = jogoEditando ? 'PUT' : 'POST';
+
+            const resposta = await fetch(url, {
+                method: metodo,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dados)
+            });
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                mensagem.textContent = resultado.erro || 'Erro ao salvar jogo.';
+                return;
+            }
+
+            mensagem.textContent = jogoEditando
+                ? 'Jogo atualizado com sucesso!'
+                : 'Jogo cadastrado com sucesso!';
+
+            limparFormulario();
+            carregarJogos();
+        });
+
+        async function editarJogo(id) {
+            const resposta = await fetch(`/api/itens/${id}/`);
+            const jogo = await resposta.json();
+
+            document.getElementById('nome').value = jogo.nome;
+            document.getElementById('plataforma').value = jogo.plataforma;
+            document.getElementById('ano').value = jogo.ano;
+            document.getElementById('zerado').checked = jogo.zerado;
+
+            jogoEditando = id;
+
+            document.getElementById('titulo-formulario').textContent = 'Editar jogo';
+            document.getElementById('botao-salvar').textContent = 'Salvar alterações';
+            document.getElementById('botao-cancelar').style.display = 'inline-block';
+
+            mensagem.textContent = '';
+        }
+
+        async function excluirJogo(id) {
+            const confirmar = confirm('Deseja realmente excluir este jogo?');
+
+            if (!confirmar) {
+                return;
+            }
+
+            const resposta = await fetch(`/api/itens/${id}/`, {
+                method: 'DELETE'
+            });
+
+            if (resposta.status === 204) {
+                mensagem.textContent = 'Jogo excluído com sucesso!';
+                carregarJogos();
+            } else {
+                mensagem.textContent = 'Erro ao excluir jogo.';
+            }
+        }
+
+        function limparFormulario() {
+            formulario.reset();
+            jogoEditando = null;
+
+            document.getElementById('titulo-formulario').textContent = 'Cadastrar jogo';
+            document.getElementById('botao-salvar').textContent = 'Cadastrar jogo';
+            document.getElementById('botao-cancelar').style.display = 'none';
+        }
+
+        document.getElementById('botao-cancelar').addEventListener('click', function() {
+            limparFormulario();
+            mensagem.textContent = '';
+        });
+
+        carregarJogos();
+    </script>
+
+</body>
+</html>
