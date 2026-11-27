@@ -30,7 +30,7 @@ Cada jogo possui os seguintes campos:
 
 1. Clone o repositório:
 
-   `git clone LINK_DO_REPOSITORIO`
+   git clone https://github.com/kaioigjpg/GameHub.git
 
 2. Entre na pasta do projeto:
 
@@ -68,7 +68,7 @@ O Django Admin pode ser acessado pelo endereço:
 
 Usuário de teste: `admin`
 
-Senha de teste: **[PREENCHER COM A SENHA DO ADMIN]**
+Senha de teste: k1234a56
 
 O banco de dados SQLite está incluído no repositório e contém registros de teste.
 
